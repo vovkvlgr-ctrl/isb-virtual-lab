@@ -2964,7 +2964,7 @@ function renderAuth(mode){const M=$('#auMain');const tabs=`<div class="au-tabs">
 async function onUser(u){USER=u;PROFILE=null;ADMFLAG=false;
   if(u){try{await API.amAdmin(u.uid);ADMFLAG=true;API.setAdmin(u.uid,{name:u.displayName||u.email,email:u.email,last:new Date().toISOString()}).catch(()=>{})}catch(e){}}
   if(u){try{PROFILE=await API.getUser(u.uid)}catch(e){}if(!PROFILE)PROFILE={name:u.displayName||u.email,group:isAdm()?'викладач':''}}
-  MYSUBS={};if(u&&isOk()&&!isAdm())await loadMySubs();
+  MYSUBS={};if(u&&isOk())await loadMySubs();
   AUTHST='ready';applyProfile();renderAcct();
   if(u&&$('#mAuth').classList.contains('on')){if(isOk()){closeAuth();const f=PENDING;PENDING=null;f&&f()}else renderAuth(!u.emailVerified?'verify':'wrong')}
   if(!u&&document.body.classList.contains('pv'))showHome();
@@ -3023,7 +3023,7 @@ function thumb(src,w=560){return new Promise(r=>{if(!src)return r(null);const i=
   a.insertAdjacentHTML('afterend',`<div class="subbox" id="subBox"><b>Здача викладачу</b><span id="subSt" class="note">перевіряю…</span><button class="pri" id="rSub" style="margin-left:auto">Здати роботу</button></div>`);
   $('#rSub').onclick=()=>need(submitLab);subStatus()};$('#btnReport').onclick=openReport}
 async function subStatus(){const el=$('#subSt');if(!el)return;if(!isOk()){el.textContent='увійдіть з університетською поштою, щоб здати роботу';return}
-  if(isT()||isAdm()){el.textContent='ви переглядаєте роботу як викладач — здавати її не потрібно';$('#rSub').style.display='none';return}
+  if(isT()){el.textContent='ви переглядаєте роботу як викладач — здавати її не потрібно';$('#rSub').style.display='none';return}
   try{const d=await API.getSub(USER.uid+'__lab'+CUR);el.innerHTML=d?`здано ${dtS(d.at)}${d.mark!=null&&d.mark!==''?` · оцінка викладача: <b>${esc(d.mark)}</b>`:' · ще не оцінено'}${d.comment?` · «${esc(d.comment)}»`:''}`:'ще не здано';if(d)$('#rSub').textContent='Здати повторно'}catch(e){el.textContent=errTxt(e)}}
 async function submitLab(){const b=$('#rSub'),el=$('#subSt');if(!b)return;const n=Object.keys(S.done).length,tot=STEPS.length;
   if(n<tot&&!b.dataset.c){b.dataset.c=1;b.textContent=`Виконано ${n} з ${tot}. Здати все одно?`;setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='Здати роботу'}},5000);return}
@@ -3046,10 +3046,10 @@ function scoreOf(ans){const by={e:{ok:0,n:0,p:0},m:{ok:0,n:0,p:0},h:{ok:0,n:0,p:
 const TMAX=3;
 function normT(x){if(!x)return null;const tries=x.tries&&x.tries.length?x.tries:[{score:x.score,letter:x.letter,nat:x.nat,by:x.by,ans:x.ans,at:x.at,mins:x.mins}];return {...x,tries,attempts:x.attempts||tries.length}}
 function openTest(){need(async()=>{showPv(loadingV());let ex=null;
-  if(!isAdm()&&!isT()){try{ex=normT(await API.getSub(USER.uid+'__test'))}catch(e){return showPv(`<div class="pcard">${esc(errTxt(e))}</div>`)}
-    if(!ex&&PROFILE.role!=='teacher'){await loadMySubs();if(nSub()<7){showPv(`<div class="pcard intro"><h1>Тест ще закритий</h1><p>Підсумковий тест відкривається після здачі всіх семи лабораторних робіт викладачу. Здано: <b>${nSub()} з 7</b>.</p><div class="actions" style="justify-content:center"><button class="pri" id="tMy">Мій кабінет</button><button id="tBk">На головну</button></div></div>`);$('#tMy').onclick=openMy;$('#tBk').onclick=showHome;return}}}
+  if(!isT()){try{ex=normT(await API.getSub(USER.uid+'__test'))}catch(e){return showPv(`<div class="pcard">${esc(errTxt(e))}</div>`)}
+    if(!ex&&!isAdm()){await loadMySubs();if(nSub()<7){showPv(`<div class="pcard intro"><h1>Тест ще закритий</h1><p>Підсумковий тест відкривається після здачі всіх семи лабораторних робіт викладачу. Здано: <b>${nSub()} з 7</b>.</p><div class="actions" style="justify-content:center"><button class="pri" id="tMy">Мій кабінет</button><button id="tBk">На головну</button></div></div>`);$('#tMy').onclick=openMy;$('#tBk').onclick=showHome;return}}}
   try{TS=JSON.parse(localStorage.getItem(tKey())||'null')}catch(e){TS=null}
-  if(TS&&TS.fin&&!isAdm()&&!isT())return finishTest(true);
+  if(TS&&TS.fin&&!isT())return finishTest(true);
   if(TS&&!TS.fin)return renderTest();
   if(ex&&ex.attempts>=TMAX)return testResult(ex);
   const k=(ex?ex.attempts:0)+1;
@@ -3057,7 +3057,7 @@ function openTest(){need(async()=>{showPv(loadingV());let ex=null;
    ${ex?`<div class="msg hint" style="display:block">Спроба ${k} з ${TMAX}. Ваш найкращий результат: <b>${fmtN(ex.score)} б. (${ex.letter})</b>. Зараховується найкращий з усіх спроб.</div>`:''}
    <div class="rules"><div><b>50</b><span>питань: 20 легких, 20 середніх, 10 складних</span></div><div><b>100</b><span>балів: 0,5 / 2 / 5 за правильну відповідь</span></div><div><b>60 хв</b><span>на одну спробу, потім тест завершиться сам</span></div><div><b>${TMAX}</b><span>спроби. Зараховується найкращий результат</span></div></div>
    <p>Можна пересуватися між питаннями й змінювати відповіді до завершення. Прогрес зберігається, якщо сторінка випадково закриється. Після кожної спроби ви побачите, у яких питаннях помилилися.</p>
-   ${isAdm()||isT()?`<p class="note">Ви ${isAdm()?'адміністратор':'викладач'}: результат не записується, це перегляд тесту очима студента.</p>`:''}
+   ${isT()?'<p class="note">Ви викладач: результат не записується, це перегляд тесту очима студента.</p>':isAdm()?'<p class="note">Ви адміністратор: результат записується і видно у вкладці «Інші». Спроби можна скинути в кабінеті.</p>':''}
    <div class="actions" style="justify-content:center"><button class="pri" id="tGo" style="padding:13px 30px;font-size:17px">${ex?'Почати спробу '+k:'Почати тест'}</button>${ex?'<button id="tRes">Мій результат</button>':''}<button id="tBack">Повернутися</button></div></div>`);
   $('#tBack').onclick=showHome;if($('#tRes'))$('#tRes').onclick=()=>testResult(ex);
   $('#tGo').onclick=()=>{const r=rng(USER.uid+'isb'+k);const idx=l=>TQ.map((q,i)=>q.l===l?i:-1).filter(i=>i>=0);
@@ -3085,7 +3085,7 @@ async function finishTest(resend){clearInterval(window._tT);const ans=TQ.map((_,
   const t={score,letter:L,nat:N,by:{e:by.e,m:by.m,h:by.h},ans,mins:Math.round((Date.now()-TS.start)/60000),at:TS.at};
   const base={uid:USER.uid,email:USER.email,name:PROFILE.name,group:PROFILE.group||'',kind:'test',max:100};
   const build=tries=>{const best=tries.reduce((a,x)=>x.score>a.score?x:a,tries[0]);return {...base,attempts:tries.length,tries,score:best.score,letter:best.letter,nat:best.nat,by:best.by,ans:best.ans,mins:best.mins,at:t.at,bestAt:best.at}};
-  if(isAdm()||isT()){localStorage.removeItem(tKey());return testResult(build([t]),'Перегляд '+(isAdm()?'адміністратора':'викладача')+': результат не записано.')}
+  if(isT()){localStorage.removeItem(tKey());return testResult(build([t]),'Перегляд викладача: результат не записано.')}
   showPv(loadingV('Надсилаю результат…'));
   try{const ex=normT(await API.getSub(USER.uid+'__test'));
     if(ex&&ex.tries.some(x=>x.at===t.at)){localStorage.removeItem(tKey());MYSUBS.test=ex;return testResult(ex)}
@@ -3133,20 +3133,22 @@ function openMy(){need(async()=>{if(isAdm())return openAdmin();showPv(loadingV()
 let ADM={us:[],ss:[],ad:[],g:'',q:'',tab:'st'};
 function openAdmin(){need(async()=>{if(!isAdm())return openMy();showPv(loadingV('Завантажую студентів і здачі…'));
   try{const [us,ss,ad]=await Promise.all([API.allUsers(),API.allSubs(),API.allAdmins().catch(()=>[])]);ADM.us=us;ADM.ss=ss;ADM.ad=ad;renderAdmin()}catch(e){showPv(`<div class="pcard">${esc(errTxt(e))}</div>`)}})}
-function admRows(){const by={};ADM.us.filter(u=>u.uid!==USER.uid&&u.id!==USER.uid).forEach(u=>{by[u.id]={uid:u.id,name:u.name,group:(u.group||'').toUpperCase(),email:u.email,role:u.role||'student',dept:u.dept||'',subs:{}}});
-  ADM.ss.forEach(s=>{const r=by[s.uid]||(by[s.uid]={uid:s.uid,name:s.name,group:(s.group||'').toUpperCase(),email:s.email,role:/@student\.ztu\.edu\.ua$/i.test(s.email||'')?'student':'other',noProfile:true,subs:{}});r.subs[s.kind]=s});
+function admRows(){const by={};ADM.us.forEach(u=>{by[u.id]={uid:u.id,name:u.name,group:(u.group||'').toUpperCase(),email:u.email,role:u.role||'student',dept:u.dept||'',subs:{}}});
+  ADM.ss.forEach(s=>{const r=by[s.uid]||(by[s.uid]={uid:s.uid,name:s.name,group:(s.group||'').toUpperCase(),email:s.email,role:ADM.ad.some(a=>a.id===s.uid)?'admin':/@student\.ztu\.edu\.ua$/i.test(s.email||'')?'student':'other',noProfile:!ADM.ad.some(a=>a.id===s.uid),subs:{}});r.subs[s.kind]=s});
   return Object.values(by).sort((a,b)=>(a.group+a.name).localeCompare(b.group+b.name,'uk'))}
-function admPeople(list,kind){const q=(ADM.q||'').toLowerCase(),vis=list.filter(r=>!q||(r.name+' '+r.email+' '+(r.dept||'')).toLowerCase().includes(q));
+function admPeople(list,kind,cell){const q=(ADM.q||'').toLowerCase(),vis=list.filter(r=>!q||(r.name+' '+r.email+' '+(r.dept||'')).toLowerCase().includes(q));
   if(kind==='adm')return `<div class="pcard"><div class="tbar"><span class="note">Адміністратори мають повний доступ: студенти, оцінки, відомості, звіти, скидання спроб тесту. Список задається правилами сервера; людина з'являється тут після першого входу.</span></div>
     <div style="overflow:auto"><table class="gt"><tr><th>ПІБ</th><th>Пошта</th><th>Останній вхід</th></tr>${list.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','uk')).map(r=>`<tr><td><b>${esc(r.name||'—')}</b> <span class="tagadm">адмін</span>${r.id===USER.uid?' <span class="note">(ви)</span>':''}</td><td>${esc(r.email||'')}</td><td>${dtS(r.last)}</td></tr>`).join('')||'<tr><td colspan="3" class="note" style="padding:24px">Список заповниться після входу адміністраторів.</td></tr>'}</table></div></div>`;
-  const head=kind==='tch'?'<tr><th>ПІБ</th><th>Кафедра</th><th>Пошта</th></tr>':'<tr><th>ПІБ</th><th>Пошта</th><th>Що відомо</th><th class="c">Здано</th></tr>';
+  if(kind==='oth')return `<div class="pcard"><div class="tbar"><input id="adQ" placeholder="Пошук за ПІБ або поштою" value="${esc(ADM.q)}"><span class="note" style="margin-left:auto;max-width:640px">Адміністратори й інші акаунти, які проходять роботи й тест. У статистику студентів і відомості вони не потрапляють. Клітинка відкриває звіт.</span></div>
+    <div style="overflow:auto"><table class="gt"><tr><th>ПІБ</th><th>Роль</th>${[1,2,3,4,5,6,7].map(n=>`<th class="c">ЛР ${n}</th>`).join('')}<th class="c">Тест</th></tr>${vis.map(r=>`<tr><td><b>${esc(r.name||'—')}</b>${r.uid===USER.uid?' <span class="note">(ви)</span>':''}<div class="note">${esc(r.email||'')}</div></td><td>${r.role==='admin'?'<span class="tagadm">адмін</span>':r.noProfile?'<span class="note">без профілю</span>':esc(r.role||'—')}</td>${[1,2,3,4,5,6,7].map(n=>`<td class="c">${cell(r,'lab'+n)}</td>`).join('')}<td class="c">${cell(r,'test')}</td></tr>`).join('')||'<tr><td colspan="10" class="note" style="padding:24px">Нікого немає.</td></tr>'}</table></div></div>`;
+  const head='<tr><th>ПІБ</th><th>Кафедра</th><th>Пошта</th></tr>';
   const row=r=>kind==='tch'?`<tr><td><b>${esc(r.name||'—')}</b> <span class="tagadm">викладач</span></td><td>${esc(r.dept||'—')}</td><td>${esc(r.email||'')}</td></tr>`
     :`<tr><td><b>${esc(r.name||'—')}</b></td><td>${esc(r.email||'')}</td><td class="note">${r.noProfile?'профілю немає, є лише здані роботи':'роль: '+esc(r.role||'—')}</td><td class="c">${Object.keys(r.subs).length}</td></tr>`;
   const note=kind==='tch'?'Викладачі реєструються з поштою @ztu.edu.ua і кафедрою. Вони бачать лабораторні й тест у режимі перегляду, у статистику й відомості не потрапляють.'
     :'Акаунти, що не є ні студентами, ні викладачами: наприклад, здачі без профілю. Адміністратори тут не показуються — їх визначають правила сервера.';
   return `<div class="pcard"><div class="tbar"><input id="adQ" placeholder="Пошук за ПІБ, поштою${kind==='tch'?' або кафедрою':''}" value="${esc(ADM.q)}"><span class="note" style="margin-left:auto;max-width:640px">${note}</span></div>
     <div style="overflow:auto"><table class="gt">${head}${vis.map(row).join('')||`<tr><td colspan="4" class="note" style="padding:24px">${kind==='tch'?'Викладачі ще не зареєструвалися.':'Нікого немає.'}</td></tr>`}</table></div></div>`}
-function renderAdmin(){const all=admRows(),teachers=all.filter(r=>r.role==='teacher'),rows=all.filter(r=>r.role==='student'),others=all.filter(r=>r.role!=='student'&&r.role!=='teacher'),groups=[...new Set(rows.map(r=>r.group).filter(Boolean))].sort();
+function renderAdmin(){const all=admRows(),teachers=all.filter(r=>r.role==='teacher'),rows=all.filter(r=>r.role==='student'),others=[...all.filter(r=>r.role!=='student'&&r.role!=='teacher'),...ADM.ad.filter(a=>!all.some(r=>r.uid===a.id)).map(a=>({uid:a.id,name:a.name,email:a.email,role:'admin',subs:{}}))].sort((a,b)=>(a.role==='admin'?0:1)-(b.role==='admin'?0:1)||(a.name||'').localeCompare(b.name||'','uk')),groups=[...new Set(rows.map(r=>r.group).filter(Boolean))].sort();
   const vis=rows.filter(r=>(!ADM.g||r.group===ADM.g)&&(!ADM.q||(r.name+' '+r.email).toLowerCase().includes(ADM.q.toLowerCase())));
   const tests=vis.map(r=>r.subs.test).filter(Boolean),labsN=vis.reduce((a,r)=>a+Object.keys(r.subs).filter(k=>k!=='test').length,0),toMark=vis.reduce((a,r)=>a+Object.entries(r.subs).filter(([k,s])=>k!=='test'&&(s.mark==null||s.mark==='')).length,0);
   const cell=(r,k)=>{const s=r.subs[k];if(!s)return `<span class="cell no">—</span>`;
@@ -3154,7 +3156,7 @@ function renderAdmin(){const all=admRows(),teachers=all.filter(r=>r.role==='teac
     const m=s.mark!=null&&s.mark!=='';return `<button class="cell ${m?'mk':s.done>=s.total?'ok':'part'}" data-sub="${esc(s.uid+'__'+k)}" title="${s.done} з ${s.total} кроків">${m?esc(s.mark):s.done+'/'+s.total}</button>`};
   showPv(`<div class="pvh"><div><h1>Кабінет викладача</h1><p>Інтегральні системи безпеки · студенти, здані роботи і результати тесту</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="pri" id="adVid">Сформувати відомість</button><button class="pri" id="adRep">Звіт</button><button id="adCsv">CSV</button><button id="adR">Оновити</button><button id="adBack">На головну</button><span class="note" id="adN" style="flex-basis:100%;text-align:right"></span></div></div>
    <div class="adtabs">${[['st','Студенти',rows.length],['tch','Викладачі',teachers.length],['adm','Адміністратори',ADM.ad.length],['oth','Інші',others.length]].map(([k,n,c])=>`<button data-at="${k}" class="${ADM.tab===k?'on':''}">${n}<span>${c}</span></button>`).join('')}</div>
-   ${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='adm'?admPeople(ADM.ad,'adm'):ADM.tab==='oth'?admPeople(others,'oth'):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
+   ${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='adm'?admPeople(ADM.ad,'adm'):ADM.tab==='oth'?admPeople(others,'oth',cell):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
     <div><b>${tests.length}</b><span>пройшли тест</span></div><div><b>${tests.length?fmtN(tests.reduce((a,t)=>a+t.score,0)/tests.length):'—'}</b><span>середній бал тесту</span></div></div>
    <div class="pcard"><div class="tbar"><select id="adG"><option value="">Усі групи</option>${groups.map(g=>`<option ${g===ADM.g?'selected':''}>${esc(g)}</option>`).join('')}</select><input id="adQ" placeholder="Пошук за ПІБ або поштою" value="${esc(ADM.q)}">
     <span class="note" style="margin-left:auto">Клітинка: кроки виконано / усього; синя — оцінено. Натисніть, щоб відкрити звіт.</span></div>
