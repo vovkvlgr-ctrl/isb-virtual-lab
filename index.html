@@ -2808,6 +2808,8 @@ const API={
     if(role!=='ext')await F.setDoc(F.doc(db,'users',c.user.uid),{name,group,dept,email:email.toLowerCase(),role,created:F.serverTimestamp()});
     await A.sendEmailVerification(c.user);return c.user},
   async amAdmin(uid){await FB.F.getDoc(FB.F.doc(FB.db,'admins',uid))},
+  setAdmin:(uid,d)=>FB.F.setDoc(FB.F.doc(FB.db,'admins',uid),d,{merge:true}),
+  async allAdmins(){return (await FB.F.getDocs(FB.F.collection(FB.db,'admins'))).docs.map(d=>({id:d.id,...d.data()}))},
   signIn:(e,p)=>FB.A.signInWithEmailAndPassword(FB.auth,e,p),
   signOut:()=>FB.A.signOut(FB.auth),
   reset:e=>FB.A.sendPasswordResetEmail(FB.auth,e),
@@ -2960,7 +2962,7 @@ function renderAuth(mode){const M=$('#auMain');const tabs=`<div class="au-tabs">
   const f=M.querySelector('input');if(f)setTimeout(()=>f.focus(),50);
 }
 async function onUser(u){USER=u;PROFILE=null;ADMFLAG=false;
-  if(u){try{await API.amAdmin(u.uid);ADMFLAG=true}catch(e){}}
+  if(u){try{await API.amAdmin(u.uid);ADMFLAG=true;API.setAdmin(u.uid,{name:u.displayName||u.email,email:u.email,last:new Date().toISOString()}).catch(()=>{})}catch(e){}}
   if(u){try{PROFILE=await API.getUser(u.uid)}catch(e){}if(!PROFILE)PROFILE={name:u.displayName||u.email,group:isAdm()?'викладач':''}}
   MYSUBS={};if(u&&isOk()&&!isAdm())await loadMySubs();
   AUTHST='ready';applyProfile();renderAcct();
@@ -3128,13 +3130,15 @@ function openMy(){need(async()=>{if(isAdm())return openAdmin();showPv(loadingV()
   $('#pv').querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>openLab(+b.dataset.ol))})}
 
 /* ---------- admin cabinet ---------- */
-let ADM={us:[],ss:[],g:'',q:'',tab:'st'};
+let ADM={us:[],ss:[],ad:[],g:'',q:'',tab:'st'};
 function openAdmin(){need(async()=>{if(!isAdm())return openMy();showPv(loadingV('Завантажую студентів і здачі…'));
-  try{const [us,ss]=await Promise.all([API.allUsers(),API.allSubs()]);ADM.us=us;ADM.ss=ss;renderAdmin()}catch(e){showPv(`<div class="pcard">${esc(errTxt(e))}</div>`)}})}
+  try{const [us,ss,ad]=await Promise.all([API.allUsers(),API.allSubs(),API.allAdmins().catch(()=>[])]);ADM.us=us;ADM.ss=ss;ADM.ad=ad;renderAdmin()}catch(e){showPv(`<div class="pcard">${esc(errTxt(e))}</div>`)}})}
 function admRows(){const by={};ADM.us.filter(u=>u.uid!==USER.uid&&u.id!==USER.uid).forEach(u=>{by[u.id]={uid:u.id,name:u.name,group:(u.group||'').toUpperCase(),email:u.email,role:u.role||'student',dept:u.dept||'',subs:{}}});
   ADM.ss.forEach(s=>{const r=by[s.uid]||(by[s.uid]={uid:s.uid,name:s.name,group:(s.group||'').toUpperCase(),email:s.email,role:/@student\.ztu\.edu\.ua$/i.test(s.email||'')?'student':'other',noProfile:true,subs:{}});r.subs[s.kind]=s});
   return Object.values(by).sort((a,b)=>(a.group+a.name).localeCompare(b.group+b.name,'uk'))}
 function admPeople(list,kind){const q=(ADM.q||'').toLowerCase(),vis=list.filter(r=>!q||(r.name+' '+r.email+' '+(r.dept||'')).toLowerCase().includes(q));
+  if(kind==='adm')return `<div class="pcard"><div class="tbar"><span class="note">Адміністратори мають повний доступ: студенти, оцінки, відомості, звіти, скидання спроб тесту. Список задається правилами сервера; людина з'являється тут після першого входу.</span></div>
+    <div style="overflow:auto"><table class="gt"><tr><th>ПІБ</th><th>Пошта</th><th>Останній вхід</th></tr>${list.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','uk')).map(r=>`<tr><td><b>${esc(r.name||'—')}</b> <span class="tagadm">адмін</span>${r.id===USER.uid?' <span class="note">(ви)</span>':''}</td><td>${esc(r.email||'')}</td><td>${dtS(r.last)}</td></tr>`).join('')||'<tr><td colspan="3" class="note" style="padding:24px">Список заповниться після входу адміністраторів.</td></tr>'}</table></div></div>`;
   const head=kind==='tch'?'<tr><th>ПІБ</th><th>Кафедра</th><th>Пошта</th></tr>':'<tr><th>ПІБ</th><th>Пошта</th><th>Що відомо</th><th class="c">Здано</th></tr>';
   const row=r=>kind==='tch'?`<tr><td><b>${esc(r.name||'—')}</b> <span class="tagadm">викладач</span></td><td>${esc(r.dept||'—')}</td><td>${esc(r.email||'')}</td></tr>`
     :`<tr><td><b>${esc(r.name||'—')}</b></td><td>${esc(r.email||'')}</td><td class="note">${r.noProfile?'профілю немає, є лише здані роботи':'роль: '+esc(r.role||'—')}</td><td class="c">${Object.keys(r.subs).length}</td></tr>`;
@@ -3149,8 +3153,8 @@ function renderAdmin(){const all=admRows(),teachers=all.filter(r=>r.role==='teac
     if(k==='test')return `<button class="cell mk" data-sub="${esc(s.uid+'__test')}" title="спроб: ${normT(s).attempts} з ${TMAX}">${fmtN(s.score)} <span class="badge2 b${s.letter}">${s.letter}</span> <small class="note">${normT(s).attempts}/${TMAX}</small></button>`;
     const m=s.mark!=null&&s.mark!=='';return `<button class="cell ${m?'mk':s.done>=s.total?'ok':'part'}" data-sub="${esc(s.uid+'__'+k)}" title="${s.done} з ${s.total} кроків">${m?esc(s.mark):s.done+'/'+s.total}</button>`};
   showPv(`<div class="pvh"><div><h1>Кабінет викладача</h1><p>Інтегральні системи безпеки · студенти, здані роботи і результати тесту</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="pri" id="adVid">Сформувати відомість</button><button class="pri" id="adRep">Звіт</button><button id="adCsv">CSV</button><button id="adR">Оновити</button><button id="adBack">На головну</button><span class="note" id="adN" style="flex-basis:100%;text-align:right"></span></div></div>
-   <div class="adtabs">${[['st','Студенти',rows.length],['tch','Викладачі',teachers.length],['oth','Інші',others.length]].map(([k,n,c])=>`<button data-at="${k}" class="${ADM.tab===k?'on':''}">${n}<span>${c}</span></button>`).join('')}</div>
-   ${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='oth'?admPeople(others,'oth'):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
+   <div class="adtabs">${[['st','Студенти',rows.length],['tch','Викладачі',teachers.length],['adm','Адміністратори',ADM.ad.length],['oth','Інші',others.length]].map(([k,n,c])=>`<button data-at="${k}" class="${ADM.tab===k?'on':''}">${n}<span>${c}</span></button>`).join('')}</div>
+   ${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='adm'?admPeople(ADM.ad,'adm'):ADM.tab==='oth'?admPeople(others,'oth'):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
     <div><b>${tests.length}</b><span>пройшли тест</span></div><div><b>${tests.length?fmtN(tests.reduce((a,t)=>a+t.score,0)/tests.length):'—'}</b><span>середній бал тесту</span></div></div>
    <div class="pcard"><div class="tbar"><select id="adG"><option value="">Усі групи</option>${groups.map(g=>`<option ${g===ADM.g?'selected':''}>${esc(g)}</option>`).join('')}</select><input id="adQ" placeholder="Пошук за ПІБ або поштою" value="${esc(ADM.q)}">
     <span class="note" style="margin-left:auto">Клітинка: кроки виконано / усього; синя — оцінено. Натисніть, щоб відкрити звіт.</span></div>
