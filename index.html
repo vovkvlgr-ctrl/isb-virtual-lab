@@ -2839,7 +2839,7 @@ const fmtN=x=>String(Math.round(x*10)/10).replace('.',',');
 const dtS=x=>{if(!x)return '—';const d=x.toDate?x.toDate():new Date(x);return d.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 function ects(p){return p>=90?['A','відмінно']:p>=82?['B','добре']:p>=74?['C','добре']:p>=64?['D','задовільно']:p>=60?['E','задовільно']:p>=35?['FX','незадовільно']:['F','незадовільно']}
 const ini=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-async function dlFile(name,data,note){try{const dl=window.claude&&await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:name,data});note&&(note.textContent='Збережено.')}catch(e){if(e&&e.code==='declined')return;const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();note&&(note.textContent='Файл сформовано.')}}
+async function dlFile(name,data,note){try{const dl=window.claude&&await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:name,data});note&&(note.textContent='Збережено.')}catch(e){if(e&&e.code==='declined')return;const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();note&&(note.textContent='Файл «'+name+'» збережено в папку «Завантаження».')}}
 
 /* ---------- styles & markup ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -3162,7 +3162,7 @@ function renderAdmin(){const all=admRows(),teachers=all.filter(r=>r.role==='teac
     const m=s.mark!=null&&s.mark!=='';return `<button class="cell ${m?'mk':s.done>=s.total?'ok':'part'}" data-sub="${esc(s.uid+'__'+k)}" title="${s.done} з ${s.total} кроків">${m?esc(s.mark):s.done+'/'+s.total}</button>`};
   showPv(`<div class="pvh"><div><h1>Кабінет викладача</h1><p>Інтегральні системи безпеки · студенти, здані роботи і результати тесту</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="pri" id="adVid">Сформувати відомість</button><button class="pri" id="adRep">Звіт</button><button id="adCsv">CSV</button><button id="adR">Оновити</button><button id="adBack">На головну</button><span class="note" id="adN" style="flex-basis:100%;text-align:right"></span></div></div>
    <div class="adtabs">${[['st','Студенти',rows.length],['tch','Викладачі',teachers.length],['adm','Адміністратори',ADM.ad.length],['oth','Інші',others.length]].map(([k,n,c])=>`<button data-at="${k}" class="${ADM.tab===k?'on':''}">${n}<span>${c}</span></button>`).join('')}</div>
-   ${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='adm'?admPeople(ADM.ad,'adm'):ADM.tab==='oth'?admPeople(others,'oth',cell):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
+   ${(ADM._others=others,'')}${ADM.tab==='tch'?admPeople(teachers,'tch'):ADM.tab==='adm'?admPeople(ADM.ad,'adm'):ADM.tab==='oth'?admPeople(others,'oth',cell):`<div class="kp"><div><b>${vis.length}</b><span>студентів${ADM.g?' у групі '+esc(ADM.g):''}</span></div><div><b>${labsN}</b><span>лабораторних здано</span></div><div><b>${toMark}</b><span>чекають на оцінку</span></div>
     <div><b>${tests.length}</b><span>пройшли тест</span></div><div><b>${tests.length?fmtN(tests.reduce((a,t)=>a+t.score,0)/tests.length):'—'}</b><span>середній бал тесту</span></div></div>
    <div class="pcard"><div class="tbar"><select id="adG"><option value="">Усі групи</option>${groups.map(g=>`<option ${g===ADM.g?'selected':''}>${esc(g)}</option>`).join('')}</select><input id="adQ" placeholder="Пошук за ПІБ або поштою" value="${esc(ADM.q)}">
     <span class="note" style="margin-left:auto">Клітинка: кроки виконано / усього; синя — оцінено. Натисніть, щоб відкрити звіт.</span></div>
@@ -3189,7 +3189,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const open=[.
 function admVis(){return admRows().filter(r=>r.role==='student').filter(r=>(!ADM.g||r.group===ADM.g)&&(!ADM.q||(r.name+' '+r.email).toLowerCase().includes(ADM.q.toLowerCase())))}
 async function admDoc(kind){const note=$('#adN');if(!window.docx){note.textContent='Бібліотека Word не завантажилась. Оновіть сторінку.';return}
   const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,PageOrientation,VerticalAlign}=docx;
-  const vis=admVis(),today=new Date().toLocaleDateString('uk-UA'),grp=ADM.g||'усі групи',F='Times New Roman';
+  const oth=ADM.tab==='oth'||ADM.tab==='adm',q=(ADM.q||'').toLowerCase(),vis=oth?(ADM._others||[]).filter(r=>!q||(r.name+' '+r.email).toLowerCase().includes(q)).map(r=>({...r,group:r.role==='admin'?'адмін':(r.group||'—')})):admVis(),today=new Date().toLocaleDateString('uk-UA'),grp=oth?'інші учасники (адміністратори та ін.)':ADM.g||'усі групи',F='Times New Roman';
+  if(!vis.length){note.textContent='У цій вкладці немає кого включити в документ.';return}
   const P=(t,o={})=>new Paragraph({alignment:o.c?AlignmentType.CENTER:o.r?AlignmentType.RIGHT:AlignmentType.LEFT,spacing:{after:o.after??60},children:[new TextRun({text:t,bold:o.b,size:o.s||24,font:F,allCaps:o.caps})]});
   const C=(t,o={})=>new TableCell({verticalAlign:VerticalAlign.CENTER,shading:o.h?{fill:'E8EFFF'}:undefined,margins:{top:40,bottom:40,left:70,right:70},
     children:[new Paragraph({alignment:o.l?AlignmentType.LEFT:AlignmentType.CENTER,children:[new TextRun({text:String(t??''),bold:o.h||o.b,size:o.s||22,font:F})]})]});
@@ -3201,22 +3202,22 @@ async function admDoc(kind){const note=$('#adN');if(!window.docx){note.textConte
     const rows=vis.map((r,i)=>{const t=r.subs.test;return [i+1,r.name||'—',...(ADM.g?[]:[r.group||'—']),t?fmtN(t.score):'не з\'явився',t?t.letter:'—',t?t.nat:'—',t?new Date(t.at).toLocaleDateString('uk-UA'):'—']});
     const tt=vis.map(r=>r.subs.test).filter(Boolean),pass=tt.filter(t=>t.score>=60).length;
     children=[...hdr,P('Відомість',{c:1,b:1,s:30,caps:1,after:40}),P('результатів підсумкового тестування',{c:1,b:1,after:200}),
-      P('Дисципліна: «Інтегральні системи безпеки»'),P('Група: '+grp),P('Форма контролю: підсумковий тест (50 питань, 100 балів)',{after:200}),
-      T(['№','Прізвище, ім\'я, по батькові',...(ADM.g?[]:['Група']),'Бали (зі 100)','Оцінка ECTS','Національна оцінка','Дата'],rows,ADM.g?[500,3800,1300,1100,1700,1200]:[450,3300,1000,1200,1000,1600,1100]),
+      P('Дисципліна: «Інтегральні системи безпеки»'),P((oth?'Учасники: ':'Група: ')+grp),P('Форма контролю: підсумковий тест (50 питань, 100 балів)',{after:200}),
+      T(['№','Прізвище, ім\'я, по батькові',...(ADM.g?[]:[oth?'Роль':'Група']),'Бали (зі 100)','Оцінка ECTS','Національна оцінка','Дата'],rows,ADM.g?[500,3800,1300,1100,1700,1200]:[450,3300,1000,1200,1000,1600,1100]),
       P('',{after:120}),P(`Усього студентів: ${vis.length}. Склали тест: ${tt.length}. Позитивних оцінок (60+): ${pass}. Незадовільних: ${tt.length-pass}. Не з'явилися: ${vis.length-tt.length}.`),
       P('Середній бал: '+(tt.length?fmtN(tt.reduce((a,t)=>a+t.score,0)/tt.length):'—')),...sign];
-    orient=PageOrientation.PORTRAIT;file='Відомість_тест_ІСБ_'+(ADM.g||'усі')+'.docx'}
+    orient=PageOrientation.PORTRAIT;file='Відомість_тест_ІСБ_'+(oth?'інші':ADM.g||'усі')+'.docx'}
   else{
     const cell=s=>!s?'—':(s.mark!=null&&s.mark!==''?String(s.mark):'здано');
     const rows=vis.map((r,i)=>{const t=r.subs.test,n=[1,2,3,4,5,6,7].filter(k=>r.subs['lab'+k]).length;return [i+1,r.name||'—',r.group||'—',...[1,2,3,4,5,6,7].map(k=>cell(r.subs['lab'+k])),n+' / 7',t?fmtN(t.score):'—',t?t.letter:'—']});
     rows.push(['','Здано робіт','',...[1,2,3,4,5,6,7].map(k=>vis.filter(r=>r.subs['lab'+k]).length),'',vis.filter(r=>r.subs.test).length,'']);
     const all7=vis.filter(r=>[1,2,3,4,5,6,7].every(k=>r.subs['lab'+k])).length,tt=vis.map(r=>r.subs.test).filter(Boolean);
     children=[...hdr,P('Звіт',{c:1,b:1,s:30,caps:1,after:40}),P('про виконання лабораторних робіт і підсумкового тестування',{c:1,b:1,after:200}),
-      P('Дисципліна: «Інтегральні системи безпеки»'),P('Група: '+grp,{after:200}),
-      T(['№','ПІБ студента','Група',...[1,2,3,4,5,6,7].map(k=>'ЛР '+k),'Здано ЛР','Тест, бали','ECTS'],rows,[400,3000,1000,...Array(7).fill(750),900,900,700]),
+      P('Дисципліна: «Інтегральні системи безпеки»'),P((oth?'Учасники: ':'Група: ')+grp,{after:200}),
+      T(['№',oth?'ПІБ':'ПІБ студента',oth?'Роль':'Група',...[1,2,3,4,5,6,7].map(k=>'ЛР '+k),'Здано ЛР','Тест, бали','ECTS'],rows,[400,3000,1000,...Array(7).fill(750),900,900,700]),
       P('',{after:120}),P('У клітинках ЛР: оцінка викладача, «здано» — роботу здано, але ще не оцінено, «—» — не здано.',{s:20}),
       P(`Усього студентів: ${vis.length}. Здали всі 7 робіт: ${all7}. Пройшли тест: ${tt.length}. Середній бал тесту: ${tt.length?fmtN(tt.reduce((a,t)=>a+t.score,0)/tt.length):'—'}.`),...sign];
-    orient=PageOrientation.LANDSCAPE;file='Звіт_ІСБ_'+(ADM.g||'усі')+'.docx'}
+    orient=PageOrientation.LANDSCAPE;file='Звіт_ІСБ_'+(oth?'інші':ADM.g||'усі')+'.docx'}
   const doc=new Document({sections:[{properties:{page:{size:{orientation:orient},margin:{top:1000,bottom:1000,left:1100,right:900}}},children}]});
   note.textContent='Формую…';const blob=await Packer.toBlob(doc);await dlFile(file,blob,note)}
 function admSub(id){const s=ADM.ss.find(x=>x.uid+'__'+x.kind===id);if(!s)return;const B=$('#admBox');$('#mAdm').classList.add('on');
