@@ -1644,10 +1644,10 @@ const STEPS3=[
  q:[],hints:['Бібліотеки прив\'язуються прапорцями.','Поріг схожості — повзунок у відсотках.','Без прив\'язаної бібліотеки порівнювати нема з чим.'],
  th:'',check(){const c=S.cmp;if(!c.en)return no('Порівняння не ввімкнено.');if(c.libs.length<2)return no('Прив\'яжіть обидві бібліотеки.');return ok('Порівняння налаштовано.')}},
 {t:'Панель ШІ в iVMS-4200',goal:'Перегляньте розпізнавання наживо і дослідіть вплив відстані між зіницями.',
- todo:['У вкладці <b>iVMS-4200</b> додайте NVR і відкрийте «Інформаційна панель ШІ → Застосування обличчя».','Кнопкою «Пройти перед камерою» пройдіть самі (і дочекайтеся відвідувачів). Змінюйте відстань до камери.','На NVR змінюйте мінімальну відстань між зіницями (40, 65, 100 px). Заповніть таблицю 3.2.'],
+ todo:['У вкладці <b>iVMS-4200</b> додайте NVR і відкрийте «Інформаційна панель ШІ → Застосування обличчя».','Кнопкою «Пройти перед камерою» пройдіть самі (і дочекайтеся відвідувачів). Змінюйте відстань до камери.','На NVR змінюйте мінімальну відстань між зіницями (40, 65, 100 px). Заповніть таблицю 3.2.','Щоб побачити тривогу чорного списку, у полі <b>Хто проходить</b> виберіть <b>Особа з чорного списку</b>, відстань <b>1–1,5 м</b> → <b>Пройти перед камерою</b>. Так само з <b>Особа з білого списку</b>.'],
  q:['Коли відбувається розпізнавання: одразу при виявленні обличчя чи коли людина виходить з кадру?','Чи відображається рамка біля обличчя в момент виявлення?','Чим відрізняється реакція системи на збіг з білим і з чорним списком?'],table:'t32',
- hints:['На відео видно поточну відстань і розмір обличчя в пікселях.','Чим ближче людина, тим більша відстань між зіницями в кадрі.','Особа з чорного списку з\'являється серед відвідувачів, якщо ви її туди додали.'],
- th:'',check(){const f=S.flags;if(!S.ivms.nvr)return no('Додайте NVR в iVMS-4200.');if(f.ipds.length<3)return no('Пройдіть перед камерою щонайменше при трьох значеннях відстані між зіницями.');for(const k of['40','65','100']){const d=parseFloat((S.t32[k+'d']||'').replace(',','.')),c=S.t32[k+'c'];if(!d||!c||!S.t32[k+'m'])return no('Заповніть рядок '+k+' px у таблиці 3.2.');const truth=130/d>=+k?'так':'ні';if(c!==truth)return no(`Рядок ${k} px: на відстані ${d} м обличчя має ${Math.round(130/d)} px між зіницями. Перевірте колонку «Захоплено».`)}if(!f.wMatch)return no('Ще не було збігу з білим списком.');if(!f.bMatch)return no('Ще не було збігу з чорним списком (дочекайтеся особи з чорного списку серед відвідувачів).');return qok(4)}},
+ hints:['На відео видно поточну відстань і розмір обличчя в пікселях.','Чим ближче людина, тим більша відстань між зіницями в кадрі.','Щоб перевірити чорний список, у полі «Хто проходить» виберіть «Особа з чорного списку» і підійдіть ближче (1–1,5 м).'],
+ th:'',check(){const f=S.flags;if(!S.ivms.nvr)return no('Додайте NVR в iVMS-4200.');if(f.ipds.length<3)return no('Пройдіть перед камерою щонайменше при трьох значеннях відстані між зіницями.');for(const k of['40','65','100']){const d=parseFloat((S.t32[k+'d']||'').replace(',','.')),c=S.t32[k+'c'];if(!d||!c||!S.t32[k+'m'])return no('Заповніть рядок '+k+' px у таблиці 3.2.');const truth=130/d>=+k?'так':'ні';if(c!==truth)return no(`Рядок ${k} px: на відстані ${d} м обличчя має ${Math.round(130/d)} px між зіницями. Перевірте колонку «Захоплено».`)}if(!f.wMatch)return no('Ще не було збігу з білим списком.');if(!f.bMatch){const bl=S.libs.filter(l=>l.type==='Чорний список');if(!bl.length||!bl.some(l=>l.photos.some(p=>p.st==='ok')))return no('Ще не було збігу з чорним списком: створіть на NVR бібліотеку типу «Чорний список» і додайте в неї придатне фото іншої людини.');if(!bl.some(l=>S.cmp.libs.includes(l.name)))return no('Ще не було збігу з чорним списком: на NVR у параметрах порівняння позначте і бібліотеку чорного списку.');return no('Ще не було збігу з чорним списком: у полі «Хто проходить» виберіть «Особа з чорного списку», відстань 1–1,5 м → «Пройти перед камерою». Якщо обличчя не захоплюється, зменште мінімальну відстань між зіницями на NVR (напр. 40 px).')}return qok(4)}},
 {t:'Центр подій',goal:'Порівняйте події захоплення і збігу обличчя.',
  todo:['iVMS-4200 → «Центр подій»: знайдіть події захоплення і збігу облич.','Відкрийте деталі обох типів подій.'],
  q:['У чому відмінність події захоплення обличчя від події збігу?'],hints:['Кнопка «Деталі» є в кожному рядку.','Подія збігу містить і знімок з камери, і еталонне фото з бібліотеки.','Захоплення фіксується для кожного обличчя, збіг — лише для знайомих.'],
@@ -1742,8 +1742,10 @@ document.addEventListener('pointerup',()=>{if(!drag3)return;const d=drag3,p=d.cu
 /* ---------- tabs ---------- */
 function renderTabs3(){$('#tabs').innerHTML=[['web','Браузер'],['ivms','iVMS-4200'],['gal','Фото на ПК']].map(([k,n])=>`<div class="tab ${view.tab===k?'on':''}" data-k="${k}" tabindex="0">${ICONS[k]||IC2[k]||IC2.vsp}${n}</div>`).join('')}
 function renderApp3(){const a=$('#app');if(view.tab==='web'){a.innerHTML=web3HTML();bindWeb3()}else if(view.tab==='ivms'){a.innerHTML=ivms3HTML();bindIvms3()}else{a.innerHTML=galHTML();bindGal()}drawFaceCards()}
-const walkBar=()=>`<div class="vidbar" style="margin-top:8px"><span class="note">Хто проходить:</span>${sel('ww',view3.walkWho==='me'?'Ви':'Відвідувач',['Ви','Відвідувач'])}<span class="note">Зупинитися на відстані:</span>${sel('wd',view3.walkD+' м',['1 м','1.5 м','2 м','3 м','5 м'])}<button class="pri sm" id="walk">Пройти перед камерою</button></div>`;
-function bindWalk(){const b=$('#walk');if(!b)return;b.onclick=()=>{if(view3.walk){toast('Зачекайте, поки людина пройде');return}view3.walkWho=v('ww')==='Ви'?'me':'v';view3.walkD=v('wd').replace(' м','');const pid=view3.walkWho==='me'?'me':['v1','v2','v3','v4','v5'][Math.floor(Math.random()*5)];startWalk(pid,parseFloat(view3.walkD),performance.now()/1000);view3.nextVis=performance.now()/1000+9}}
+const walkBar=()=>`<div class="vidbar" style="margin-top:8px"><span class="note">Хто проходить:</span>${sel('ww',{me:'Ви',v:'Відвідувач',bl:'Особа з чорного списку',wl:'Особа з білого списку'}[view3.walkWho]||'Ви',['Ви','Відвідувач','Особа з чорного списку','Особа з білого списку'])}<span class="note">Зупинитися на відстані:</span>${sel('wd',view3.walkD+' м',['1 м','1.5 м','2 м','3 м','5 м'])}<button class="pri sm" id="walk">Пройти перед камерою</button></div>`;
+function bindWalk(){const b=$('#walk');if(!b)return;b.onclick=()=>{if(view3.walk&&view3.walk.user){toast('Зачекайте, поки людина пройде');return}view3.walk=null;const ww=v('ww');view3.walkWho={'Ви':'me','Відвідувач':'v','Особа з чорного списку':'bl','Особа з білого списку':'wl'}[ww]||'me';view3.walkD=v('wd').replace(' м','');
+   const libP=bl=>S.libs.filter(l=>(l.type==='Чорний список')===bl).flatMap(l=>l.photos.filter(p=>p.st==='ok'&&p.pid&&p.pid!=='me').map(p=>p.pid));
+   let pid;if(view3.walkWho==='me')pid='me';else if(view3.walkWho==='v')pid=['v1','v2','v3','v4','v5'][Math.floor(Math.random()*5)];else{const ps=libP(view3.walkWho==='bl');if(!ps.length){toast(view3.walkWho==='bl'?'У бібліотеці «Чорний список» немає жодного придатного фото':'У бібліотеках білого списку немає фото інших осіб');return}pid=ps[Math.floor(Math.random()*ps.length)]}startWalk(pid,parseFloat(view3.walkD),performance.now()/1000);view3.walk.user=true;view3.nextVis=performance.now()/1000+14}}
 
 /* ---------- NVR web ---------- */
 function web3HTML(){const h=view3.host;let body;
@@ -2813,7 +2815,8 @@ let ADMFLAG=false;
 const UNI=/^[^@\s]+@(student\.)?ztu\.edu\.ua$/i;
 let FB=null,USER=null,PROFILE=null,AUTHST='load',PENDING=null,MYSUBS={};
 const allowed=e=>UNI.test(e||'')||(ADMFLAG&&!!USER&&(USER.email||'').toLowerCase()===(e||'').toLowerCase());
-const nSub=()=>[1,2,3,4,5,6,7].filter(n=>MYSUBS['lab'+n]).length;
+const subFull=x=>!!(x&&(x.done==null||x.total==null||x.done>=x.total));
+const nSub=()=>[1,2,3,4,5,6,7].filter(n=>subFull(MYSUBS['lab'+n])).length;
 const DEPTS=["Кафедра комп'ютерних технологій у медицині та телекомунікаціях","Кафедра комп'ютерної інженерії та штучного інтелекту","Кафедра інженерії програмного забезпечення","Кафедра кібербезпеки та захисту інформації","Кафедра комп'ютерних наук","Інша кафедра університету"];
 const isT=()=>!!(PROFILE&&PROFILE.role==='teacher');
 const isAdm=()=>!!(USER&&ADMFLAG);
@@ -3008,7 +3011,7 @@ async function loadMySubs(){const ids=[1,2,3,4,5,6,7].map(n=>'lab'+n).concat('te
 /* ---------- home: hero CTA + cards ---------- */
 const TESTICO='<svg viewBox="0 0 64 64" width="62%" height="62%" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="tig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F5EFF"/><stop offset="1" stop-color="#7B61FF"/></linearGradient></defs><rect x="12" y="8" width="40" height="50" rx="6" stroke="url(#tig)"/><path d="M24 8v-2h16v2" stroke="url(#tig)"/><path d="M20 24l4 4 7-8M20 40l4 4 7-8" stroke="#22C3F0"/><path d="M36 26h10M36 42h10" stroke="url(#tig)"/></svg>';
 function renderCta(){const C=$('.hero .cta');if(!C)return;
-  if(isOk()){const nx=[1,2,3,4,5,6,7].find(n=>!MYSUBS['lab'+n])||null,first=(PROFILE.name.split(' ')[1]||PROFILE.name.split(' ')[0]);
+  if(isOk()){const nx=[1,2,3,4,5,6,7].find(n=>!subFull(MYSUBS['lab'+n]))||null,first=(PROFILE.name.split(' ')[1]||PROFILE.name.split(' ')[0]);
     C.innerHTML=isAdm()?`<button class="pri" id="cA">Кабінет викладача</button><button class="ghostw" id="cL">Лабораторні роботи</button>`
       :isT()?`<div class="hello">Вітаємо, ${esc(first)}! Ви зареєстровані як викладач${PROFILE.dept?' · '+esc(PROFILE.dept):''}</div><button class="pri" id="cL">Лабораторні роботи</button><button class="ghostw" id="cT">Переглянути тест</button>`
       :`<div class="hello">Вітаємо, ${esc(first)}! ${nSub()} з 7 робіт здано${MYSUBS.test?' · тест: '+fmtN(MYSUBS.test.score)+' б.':''}</div><button class="pri" id="cN">${nx?'Продовжити: лабораторна № '+nx:'Підсумковий тест'}</button><button class="ghostw" id="cM">Мій кабінет</button>`;
@@ -3018,7 +3021,7 @@ function renderCta(){const C=$('.hero .cta');if(!C)return;
     $('#cUp').onclick=()=>openAuth('up');$('#cIn').onclick=()=>openAuth('in')}}
 function renderGrid(){const ok=isOk(),adm=isAdm(),ns=nSub(),tOpen=adm||ns>=7||!!MYSUBS.test||(PROFILE&&PROFILE.role==='teacher'),t=MYSUBS.test;
   const cards=LABS.map(l=>{const st=ST[l.n],d=Object.keys(st.done).length,tot=STEPSM[l.n].length,sb=MYSUBS['lab'+l.n];
-    const foot=!ok?'<span class="lockt">Доступно після реєстрації</span>':sb?`<button class="pri">Відкрити</button><span class="donechip">Здано${sb.mark!=null&&sb.mark!==''?' · '+esc(sb.mark):''}</span>`:`<button class="pri">${d?'Продовжити':'Почати'}</button><span class="note">${d} з ${tot} кроків</span>`;
+    const foot=!ok?'<span class="lockt">Доступно після реєстрації</span>':sb&&!subFull(sb)?`<button class="pri">Доробити</button><span class="note" style="color:#8A5A00">здано неповністю: ${sb.done} з ${sb.total}</span>`:sb?`<button class="pri">Відкрити</button><span class="donechip">Здано${sb.mark!=null&&sb.mark!==''?' · '+esc(sb.mark):''}</span>`:`<button class="pri">${d?'Продовжити':'Почати'}</button><span class="note">${d} з ${tot} кроків</span>`;
     return `<div class="lcard ${ok?'live':'locked'}" style="--c1:${l.c}" ${ok?`data-open="${l.n}" tabindex="0"`:''}><div class="ph"><img src="img/${l.img}.webp" alt=""></div><div class="num">${String(l.n).padStart(2,'0')}</div><span class="sys">${l.sys}</span><h3>${l.t}</h3><p>${l.p}</p><div class="foot">${foot}</div></div>`});
   const tf=!ok?'<span class="lockt">Доступно після реєстрації</span>':t?`<button class="pri">Результат</button><span class="donechip">${fmtN(t.score)} б. · ${t.letter}</span><span class="note">спроб ${normT(t).attempts} з ${TMAX}</span>`:tOpen?'<button class="pri">Пройти тест</button><span class="note">50 питань · 60 хв</span>'
     :`<div style="flex:1"><span class="lockt">Відкриється після здачі всіх 7 робіт</span><div class="tprog"><i style="width:${ns/7*100}%"></i></div><span class="note">здано ${ns} з 7</span></div>`;
@@ -3044,7 +3047,7 @@ async function subStatus(){const el=$('#subSt');if(!el)return;if(!isOk()){el.tex
   if(isT()){el.textContent='ви переглядаєте роботу як викладач — здавати її не потрібно';$('#rSub').style.display='none';return}
   try{const d=await API.getSub(USER.uid+'__lab'+CUR);el.innerHTML=d?`здано ${dtS(d.at)}${d.mark!=null&&d.mark!==''?` · оцінка викладача: <b>${esc(d.mark)}</b>`:' · ще не оцінено'}${d.comment?` · «${esc(d.comment)}»`:''}`:'ще не здано';if(d)$('#rSub').textContent='Здати повторно'}catch(e){el.textContent=errTxt(e)}}
 async function submitLab(){const b=$('#rSub'),el=$('#subSt');if(!b)return;const n=Object.keys(S.done).length,tot=STEPS.length;
-  if(n<tot&&!b.dataset.c){b.dataset.c=1;b.textContent=`Виконано ${n} з ${tot}. Здати все одно?`;setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='Здати роботу'}},5000);return}
+  if(n<tot){const left=STEPS.map((s,i)=>S.done[i]?null:(i+1)).filter(Boolean);el.innerHTML=`<b style="color:var(--err)">Здати можна лише повністю виконану роботу.</b> Виконано ${n} з ${tot} кроків. Залишилось: крок ${left.join(', ')}.`;return}
   b.disabled=true;el.textContent='надсилаю…';
   try{const d=labRep(),errs=Object.values(S.errors).reduce((a,c)=>a+c,0),mins=Math.round((Date.now()-S.started)/60000);
     const shots=[];for(const [k,l] of d.shots){const t=await thumb(S.shots[k]);if(t)shots.push({l,src:t})}
@@ -3198,7 +3201,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const open=[.
   const am=$('#acM');if(am&&am.classList.contains('on')){am.classList.remove('on');return}
   if(document.body.classList.contains('pv')&&!$('#tTime'))showHome()});
 /* ---------- автооновлення: сайт сам помічає нову версію ---------- */
-const BUILD='20261201120315';
+const BUILD='20261201134608';
 async function verCheck(){if(location.protocol==='file:'||BUILD.startsWith('__'))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__'))verBanner()}catch(e){}}
 function verBanner(){if($('#verBar'))return;document.body.insertAdjacentHTML('beforeend',`<div id="verBar" role="status"><span>Вийшла нова версія лабораторії з виправленнями.</span><button class="pri sm" id="verGo">Оновити зараз</button><span class="note">Ваш прогрес збережеться.</span></div>`);
   $('#verGo').onclick=()=>{if($('#tTime')&&TS)tSave();location.reload()};
