@@ -3074,6 +3074,7 @@ function openTest(){need(async()=>{showPv(loadingV());let ex=null;
   if(TS&&TS.fin&&!isT())return finishTest(true);
   if(TS&&!TS.fin)return renderTest();
   if(ex&&ex.attempts>=TMAX)return testResult(ex);
+  if(ex&&!isAdm()&&!isT()){await loadMySubs();if(nSub()<7){showPv(`<div class="pcard intro"><h1>Нова спроба поки закрита</h1><p>Ваш результат: <b>${fmtN(ex.score)} б. (${ex.letter})</b>, використано спроб: ${ex.attempts} з ${TMAX}.</p><p>Наступну спробу можна пройти лише після повного виконання всіх семи робіт. Повністю виконано: <b>${nSub()} з 7</b>. Відкрийте роботи з позначкою «Доробити» на головній.</p><div class="actions" style="justify-content:center"><button class="pri" id="tRes">Мій результат</button><button id="tBk">На головну</button></div></div>`);$('#tRes').onclick=()=>testResult(ex);$('#tBk').onclick=showHome;return}}
   const k=(ex?ex.attempts:0)+1;
   showPv(`<div class="pcard intro"><h1>Підсумковий тест</h1><p class="note" style="font-size:16px">Інтегральні системи безпеки · ${esc(PROFILE.name)}${PROFILE.group&&!isAdm()?', група '+esc(PROFILE.group):''}</p>
    ${ex?`<div class="msg hint" style="display:block">Спроба ${k} з ${TMAX}. Ваш найкращий результат: <b>${fmtN(ex.score)} б. (${ex.letter})</b>. Зараховується найкращий з усіх спроб.</div>`:''}
@@ -3202,7 +3203,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const open=[.
   const am=$('#acM');if(am&&am.classList.contains('on')){am.classList.remove('on');return}
   if(document.body.classList.contains('pv')&&!$('#tTime'))showHome()});
 /* ---------- автооновлення: сайт сам помічає нову версію ---------- */
-const BUILD='20261202100534';
+const BUILD='20261202133535';
 async function verCheck(){if(location.protocol==='file:'||BUILD.startsWith('__'))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!m[1].startsWith('__'))verBanner()}catch(e){}}
 function verBanner(){if($('#verBar'))return;document.body.insertAdjacentHTML('beforeend',`<div id="verBar" role="status"><span>Вийшла нова версія лабораторії з виправленнями.</span><button class="pri sm" id="verGo">Оновити зараз</button><span class="note">Ваш прогрес збережеться.</span></div>`);
   $('#verGo').onclick=()=>{if($('#tTime')&&TS)tSave();location.reload()};
